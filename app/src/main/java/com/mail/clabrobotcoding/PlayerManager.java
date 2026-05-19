@@ -1,0 +1,60 @@
+package com.mail.clabrobotcoding;
+
+import android.content.SharedPreferences;
+import android.content.Context;
+
+public class PlayerManager {
+    private Context context;
+    private String playerName;
+    private int playerXP;
+    private SharedPreferences prefs;
+
+    public interface PlayerUIUpdateCallback {
+        void updatePlayerUI(String name, int xp);
+    }
+
+    private PlayerUIUpdateCallback callback;
+
+    public PlayerManager(Context context) {
+        this.context = context;
+        this.prefs = context.getSharedPreferences("PlayerStats", Context.MODE_PRIVATE);
+        loadPlayerData();
+    }
+
+    public void setCallback(PlayerUIUpdateCallback callback) {
+        this.callback = callback;
+    }
+
+    public void loadPlayerData() {
+        playerName = prefs.getString("name", "Guest");
+        playerXP = prefs.getInt("xp", 0);
+        if (callback != null) {
+            callback.updatePlayerUI(playerName, playerXP);
+        }
+    }
+
+    public void savePlayerData() {
+        prefs.edit().putString("name", playerName).putInt("xp", playerXP).apply();
+        if (callback != null) {
+            callback.updatePlayerUI(playerName, playerXP);
+        }
+    }
+
+    public void addXP(int xp) {
+        playerXP += xp;
+        savePlayerData();
+    }
+
+    public String getPlayerName() {
+        return playerName;
+    }
+
+    public int getPlayerXP() {
+        return playerXP;
+    }
+
+    public void setPlayerName(String name) {
+        this.playerName = name;
+        savePlayerData();
+    }
+}
