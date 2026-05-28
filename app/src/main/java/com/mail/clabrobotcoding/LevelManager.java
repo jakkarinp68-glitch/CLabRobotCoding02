@@ -43,19 +43,28 @@ public class LevelManager {
 
     public String getLevelTitle(int levelNum) {
         switch (levelNum) {
-            case 1: return "Level 1: Basic Path";
-            case 2: return "Level 2: The Boss";
-            case 3: return "Level 3: The Maze Boss";
+            case 1: return "Database — เดินหาข้อมูล";
+            case 2: return "OOP — สู้กับ Object";
+            case 3: return "Network — ฝ่า Maze ของ Packet";
             default: return "Unknown Level";
         }
     }
 
     public String getLevelCodeTemplate(int levelNum) {
         switch (levelNum) {
-            case 1: return "// Level 1: ฝึกการเคลื่อนที่เบื้องต้น\nvoid main() {\n  // เขียนโค้ดเพื่อให้หุ่นยนต์ไปถึงจุดสีเขียว\n}";
-            case 2: return "// Level 2: โจมตีบอส\nvoid main() {\n  // เดินไปหาบอสและใช้คำสั่ง attack();\n}";
-            case 3: return "// Level 3: 🏰 ปราสาทเขาวงกต\nvoid main() {\n  // หาทางผ่านเขาวงกตไปหาบอสให้ได้!\n}";
+            case 1: return "// Level 1: Database\n// ภารกิจ: เดินหน้าไปเก็บข้อมูลชุดแรก\nvoid main() {\n  // เขียนโค้ดเดินหน้าไปที่พิกัด (0,3)\n}";
+            case 2: return "// Level 2: OOP\n// ภารกิจ: โจมตี Instance ของ Object เป้าหมาย\n// 🎓 พี่แนะ: ลองใช้ For Loop เดินหน้า 5 ครั้งดูสิ\n// for(int i=0; i<5; i++) { moveForward(); }\nvoid main() {\n  // 1. เดินไปหาบอส\n  // 2. โจมตีบอสให้เลือดหมด!\n}";
+            case 3: return "// Level 3: Network\n// ภารกิจ: ฝ่า Packet Maze ไปหา Server หลัก\nvoid main() {\n  // เขียนโค้ดแก้ปริศนาเขาวงกตและปราบเซิร์ฟเวอร์\n}";
             default: return "// Unknown Level\nvoid main() {\n  // Code here\n}";
+        }
+    }
+
+    public int getBestLineCount(int levelNum) {
+        switch (levelNum) {
+            case 1: return 5;  // เผื่อโครงสร้าง main + loop สั้นๆ
+            case 2: return 12; // เผื่อโครงสร้าง main + 2 Loops (X, Y) + เลี้ยว + attack
+            case 3: return 35; // ปรับเพิ่มจาก 20 เป็น 35: เพราะต้องฝ่า Maze ยาวและสู้บอส
+            default: return 40;
         }
     }
 }

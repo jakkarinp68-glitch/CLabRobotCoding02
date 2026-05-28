@@ -18,10 +18,18 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="คู่มือการเขียนโค้ดเบื้องต้น"
+            android:text="ยินดีต้อนรับว่าที่นิสิต CPE PSRU!"
             android:textSize="26sp"
             android:textStyle="bold"
-            android:textColor="#2C3E50"
+            android:textColor="#00458E"
+            android:layout_marginBottom="8dp"/>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="มาลองสัมผัสโลกของวิศวกรคอมพิวเตอร์กันเถอะ"
+            android:textColor="#7F8C8D"
+            android:textSize="14sp"
             android:layout_marginBottom="24dp"/>
 
         <!-- Step 1 -->
@@ -153,9 +161,9 @@
             android:id="@+id/btnStartGame"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="เข้าใจแล้ว เริ่มเกมเลย! 🚀"
-            android:backgroundTint="#2ECC71"
-            android:textColor="#FFFFFF"
+            android:text="เข้าใจแล้ว เริ่มภารกิจ! 🚀"
+            android:backgroundTint="#00458E"
+            android:textColor="#FDB813"
             android:textStyle="bold"
             android:padding="16dp"
             android:textSize="18sp"/>

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/layoutCertificate"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="24dp"
+    android:background="#FFFFFF">
+
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="8dp"
+        app:strokeWidth="4dp"
+        app:strokeColor="#00458E">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="32dp"
+            android:gravity="center"
+            android:background="#FFFDF0">
+
+            <ImageView
+                android:layout_width="100dp"
+                android:layout_height="100dp"
+                android:src="@drawable/psru_logo"
+                android:layout_marginBottom="16dp"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="CERTIFICATE OF ACHIEVEMENT"
+                android:textSize="20sp"
+                android:textStyle="bold"
+                android:textColor="#00458E"
+                android:letterSpacing="0.1"/>
+
+            <View
+                android:layout_width="100dp"
+                android:layout_height="2dp"
+                android:background="#FDB813"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="16dp"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ขอรับรองว่า"
+                android:textSize="16sp"
+                android:textColor="#7F8C8D"/>
+
+            <TextView
+                android:id="@+id/tvCertPlayerName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ชื่อนิสิต"
+                android:textSize="28sp"
+                android:textStyle="bold"
+                android:textColor="#2C3E50"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="12dp"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ได้สำเร็จการฝึกอบรมพื้นฐานโปรแกรมมิ่ง\nระดับวิศวกรคอมพิวเตอร์ฝึกหัด"
+                android:textSize="16sp"
+                android:gravity="center"
+                android:textColor="#34495E"
+                android:lineSpacingExtra="4dp"/>
+
+            <TextView
+                android:id="@+id/tvCertScore"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="คะแนนรวม: 0 XP"
+                android:layout_marginTop="16dp"
+                android:textStyle="bold"
+                android:textColor="#E67E22"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="PSRU CodingLab: Computer Engineering"
+                android:textSize="12sp"
+                android:layout_marginTop="32dp"
+                android:textColor="#BDC3C7"/>
+
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <Button
+        android:id="@+id/btnFinish"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="40dp"
+        android:text="จบภารกิจและส่งต่อเครื่องให้นิสิตคนใหม่ 🚀"
+        android:backgroundTint="#00458E"
+        android:textColor="#FDB813"
+        android:textStyle="bold"
+        android:padding="16dp"/>
+
+</LinearLayout>

@@ -16,12 +16,15 @@ public class GameController {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final AIMentor mentor = new AIMentor();
 
-    private static class CommandInfo {
+    private List<CommandInfo> commandsList = new ArrayList<>();
+    private int currentCommandIndex = -1;
+
+    public static class CommandInfo {
         String command;
-        int lineOffset; // ตำแหน่งบรรทัดเทียบกับจุดเริ่มใน main
-        CommandInfo(String command, int lineOffset) {
+        int lineInEditor;
+        CommandInfo(String command, int lineInEditor) {
             this.command = command;
-            this.lineOffset = lineOffset;
+            this.lineInEditor = lineInEditor;
         }
     }
 
@@ -33,70 +36,33 @@ public class GameController {
         return mentor.getHint(code, robot, level);
     }
 
-    public void setRobot(Robot robot) {
-        this.robot = robot;
-    }
-
-    public void setCurrentLevel(LevelModel level) {
-        this.currentLevel = level;
-    }
-
-    public boolean isExecuting() {
-        return isExecuting;
-    }
+    public void setRobot(Robot robot) { this.robot = robot; }
+    public void setCurrentLevel(LevelModel level) { this.currentLevel = level; }
+    public boolean isExecuting() { return isExecuting; }
 
     public void runCode(String fullCode) {
         if (isExecuting) return;
-
-        // 1. ตรวจสอบโครงสร้างไฟล์ทั้งหมด (Braces, main function)
-        String globalError = validateFullCodeStructure(fullCode);
-        if (globalError != null) {
-            mainActivity.showErrorMessage(globalError);
-            return;
-        }
-
-        int start = fullCode.indexOf("{") + 1;
-        int mainStartLine = fullCode.substring(0, start).split("\n").length - 1;
-        String innerCode = fullCode.substring(start, fullCode.lastIndexOf("}")).trim();
-
-        if (innerCode.isEmpty()) {
-            mainActivity.showErrorMessage("Error: ไม่พบคำสั่งทำงานภายใน { }");
-            return;
-        }
-
-        // 2. ตรวจสอบ Syntax ของแต่ละบรรทัดภายใน main
-        String syntaxError = validateSyntax(innerCode);
-        if (syntaxError != null) {
-            mainActivity.showErrorMessage(syntaxError);
-            return;
-        }
-
-        // 3. เริ่มกระบวนการรัน
-        List<CommandInfo> commands = parseAndUnroll(innerCode, mainStartLine);
-
-        robot.setX(0);
-        robot.setY(0);
-        robot.setDirection(0);
-        robot.setEnergy(currentLevel.getMaxEnergy());
         
-        if (currentLevel instanceof BossLevel) {
-            ((BossLevel) currentLevel).resetHP();
-        }
+        commandsList.clear();
+        currentCommandIndex = -1;
+        mainActivity.clearHighlight();
+        resetRobotState();
 
-        mainActivity.refreshGameUI();
+        if (!validateAndPrepare(fullCode)) return;
+
         isExecuting = true;
         mainActivity.setRunButtonEnabled(false);
 
-        for (int i = 0; i < commands.size(); i++) {
-            final CommandInfo info = commands.get(i);
+        for (int i = 0; i < commandsList.size(); i++) {
+            final CommandInfo info = commandsList.get(i);
             final int delayIndex = i;
             handler.postDelayed(() -> {
-                mainActivity.highlightLine(info.lineOffset);
+                mainActivity.highlightLine(info.lineInEditor - 1);
                 executeSingleCommand(info.command);
                 mainActivity.refreshGameUI();
                 checkWinCondition();
 
-                if (delayIndex == commands.size() - 1) {
+                if (delayIndex == commandsList.size() - 1) {
                     stopExecution();
                     mainActivity.clearHighlight();
                 }
@@ -104,133 +70,200 @@ public class GameController {
         }
     }
 
-    private List<CommandInfo> parseAndUnroll(String code, int mainStartLine) {
-        List<CommandInfo> result = new ArrayList<>();
-        String[] lines = code.split("\n");
+    public void stepCode(String fullCode) {
+        if (isExecuting) return;
+        if (currentCommandIndex == -1 || commandsList.isEmpty()) {
+            commandsList.clear();
+            mainActivity.clearHighlight();
+            resetRobotState();
+            if (!validateAndPrepare(fullCode)) return;
+            currentCommandIndex = 0;
+            mainActivity.showErrorMessage("โหมด Step: กดอีกครั้งเพื่อเดิน");
+            return;
+        }
+
+        if (currentCommandIndex < commandsList.size()) {
+            CommandInfo info = commandsList.get(currentCommandIndex);
+            mainActivity.highlightLine(info.lineInEditor - 1);
+            executeSingleCommand(info.command);
+            mainActivity.refreshGameUI();
+            checkWinCondition();
+            currentCommandIndex++;
+
+            if (currentCommandIndex >= commandsList.size()) {
+                mainActivity.showErrorMessage("สิ้นสุดโค้ดแล้ว");
+                currentCommandIndex = -1;
+                mainActivity.clearHighlight();
+            }
+        }
+    }
+
+    private boolean validateAndPrepare(String fullCode) {
+        // ใช้ฟังก์ชันลบคอมเมนต์แบบรักษาระยะ (แทนที่ด้วยช่องว่าง)
+        String cleanCode = stripComments(fullCode);
+
+        String structuralError = validateFullCodeStructure(cleanCode);
+        if (structuralError != null) {
+            mainActivity.showErrorMessage(structuralError);
+            return false;
+        }
+
+        int mainPos = cleanCode.indexOf("main");
+        int startIdx = cleanCode.indexOf("{", mainPos) + 1;
+        int lastIdx = cleanCode.lastIndexOf("}");
+
+        if (startIdx <= 0 || lastIdx <= startIdx) {
+            mainActivity.showErrorMessage("Syntax Error: ไม่พบขอบเขต { } ของ main()");
+            return false;
+        }
+
+        // ตรวจ Syntax ทีละบรรทัดอิงตามต้นฉบับ
+        String syntaxError = validateSyntaxDirectly(fullCode.split("\n", -1));
+        if (syntaxError != null) {
+            mainActivity.showErrorMessage(syntaxError);
+            return false;
+        }
+
+        String innerCode = cleanCode.substring(startIdx, lastIdx);
+        // คำนวณบรรทัดเริ่มต้นของเนื้อหาใน main
+        int startLineOffset = fullCode.substring(0, startIdx).split("\n", -1).length - 1;
         
+        commandsList = parseCommands(innerCode, startLineOffset);
+        return !commandsList.isEmpty();
+    }
+
+    private String stripComments(String code) {
+        StringBuilder sb = new StringBuilder(code);
+        Matcher m = Pattern.compile("//.*").matcher(code);
+        while (m.find()) {
+            for (int i = m.start(); i < m.end(); i++) {
+                if (code.charAt(i) != '\n' && code.charAt(i) != '\r') {
+                    sb.setCharAt(i, ' '); // เปลี่ยนเป็นช่องว่างเพื่อรักษาตำแหน่ง Index
+                }
+            }
+        }
+        return sb.toString();
+    }
+
+    private String validateSyntaxDirectly(String[] lines) {
+        boolean insideMain = false;
+        String[] validKeywords = {"moveForward", "turnLeft", "turnRight", "attack"};
+
         for (int i = 0; i < lines.length; i++) {
-            String line = lines[i].trim();
-            if (line.isEmpty() || line.startsWith("//")) continue;
+            String cleanLine = lines[i].replaceAll("//.*", "").trim();
+            if (cleanLine.isEmpty()) continue;
 
-            int currentGlobalLine = mainStartLine + i + 1;
+            if (cleanLine.contains("void main") && cleanLine.contains("{")) {
+                insideMain = true;
+                continue;
+            }
+            if (!insideMain || cleanLine.equals("}") || cleanLine.contains("for")) continue;
 
-            if (line.startsWith("for")) {
-                // จัดการ For Loop (แบบง่าย)
-                Pattern p = Pattern.compile("for\\s*\\(.*?<\\s*(\\d+).*?\\)\\s*\\{(.*?)\\}", Pattern.DOTALL);
-                // หมายเหตุ: กรณี Loop หลายบรรทัดอาจจะต้องใช้ Logic ที่ซับซ้อนขึ้น
-                // แต่เพื่อความง่าย เราจะหาตัวเลขรอบและคำสั่งข้างใน
-                Matcher m = p.matcher(line);
-                if (m.find()) {
-                    int loops = Integer.parseInt(m.group(1));
-                    String body = m.group(2);
-                    String[] bodyCmds = body.split(";");
-                    for (int l = 0; loops > 0 && l < loops; l++) {
-                        for (String bc : bodyCmds) {
-                            if (!bc.trim().isEmpty()) {
-                                result.add(new CommandInfo(bc.trim() + "();", currentGlobalLine));
+            if (!cleanLine.endsWith(";") && !cleanLine.endsWith("{")) {
+                return "Line " + (i + 1) + ": ลืมเครื่องหมาย ';' ปิดท้ายคำสั่งนะ";
+            }
+
+            String cmdPart = cleanLine.replace(";", "").trim();
+            if (cmdPart.isEmpty()) continue;
+
+            boolean found = false;
+            for (String kw : validKeywords) {
+                if (cmdPart.toLowerCase().contains(kw.toLowerCase())) {
+                    found = true;
+                    if (!cmdPart.contains(kw)) return "Line " + (i + 1) + ": พิมพ์ผิด! ต้องเป็น '" + kw + "'";
+                    if (!cmdPart.equals(kw + "()")) return "Line " + (i + 1) + ": ลืมใส่ '()' หรือเปล่า?";
+                    break;
+                }
+            }
+            if (!found) return "Line " + (i + 1) + ": ไม่รู้จักคำสั่ง '" + cmdPart + "'";
+        }
+        return null;
+    }
+
+    private String validateFullCodeStructure(String code) {
+        Stack<Integer> stack = new Stack<>();
+        for (int i = 0; i < code.length(); i++) {
+            if (code.charAt(i) == '{') stack.push(i);
+            else if (code.charAt(i) == '}') {
+                if (stack.isEmpty()) return "Syntax Error: พบเครื่องหมาย '}' เกินมา";
+                stack.pop();
+            }
+        }
+        if (!stack.isEmpty()) return "Syntax Error: ลืมปิดปีกกา '}'";
+        if (!code.contains("void main")) return "Syntax Error: ไม่พบโครงสร้าง 'void main()'";
+        return null;
+    }
+
+    private void resetRobotState() {
+        robot.setX(0);
+        robot.setY(0);
+        robot.setDirection(0);
+        robot.setEnergy(currentLevel.getMaxEnergy());
+        if (currentLevel instanceof BossLevel) ((BossLevel) currentLevel).resetHP();
+        mainActivity.refreshGameUI();
+    }
+
+    private List<CommandInfo> parseCommands(String innerCode, int startLineOffset) {
+        List<CommandInfo> result = new ArrayList<>();
+        Pattern p = Pattern.compile("(?:for\\s*\\(.*?<\\s*(\\d+).*?\\)\\s*\\{([^{}]*)\\})|(moveForward|turnLeft|turnRight|attack)\\s*\\(\\s*\\)\\s*;", Pattern.DOTALL);
+        Matcher m = p.matcher(innerCode);
+
+        while (m.find()) {
+            // หาเลขบรรทัดสัมพัทธ์ในก้อน innerCode
+            int lineInInner = innerCode.substring(0, m.start()).split("\n", -1).length - 1;
+            int editorLine = startLineOffset + lineInInner + 1;
+
+            if (m.group(1) != null) { // For Loop
+                int loops = Integer.parseInt(m.group(1));
+                String body = m.group(2);
+                if (body != null) {
+                    for (int l = 0; l < loops; l++) {
+                        String[] bodyLines = body.split("\n", -1);
+                        for (int i = 0; i < bodyLines.length; i++) {
+                            String bLine = bodyLines[i].trim();
+                            if (bLine.isEmpty()) continue;
+                            String[] cmds = bLine.split(";");
+                            for (String c : cmds) {
+                                String cmd = c.replace("()", "").trim();
+                                if (isValidCmd(cmd)) result.add(new CommandInfo(cmd, editorLine + i));
                             }
                         }
                     }
                 }
-            } else {
-                // คำสั่งปกติ
-                String[] cmds = line.split(";");
-                for (String c : cmds) {
-                    if (!c.trim().isEmpty()) {
-                        result.add(new CommandInfo(c.trim() + "();", currentGlobalLine));
-                    }
-                }
+            } else if (m.group(3) != null) { // Normal Command
+                result.add(new CommandInfo(m.group(3), editorLine));
             }
         }
         return result;
     }
 
-    private String validateFullCodeStructure(String code) {
-        // ตรวจสอบเครื่องหมายปีกกา { } ว่าสมดุลหรือไม่
-        Stack<Integer> stack = new Stack<>();
-        for (int i = 0; i < code.length(); i++) {
-            if (code.charAt(i) == '{') stack.push(i);
-            else if (code.charAt(i) == '}') {
-                if (stack.isEmpty()) return "Syntax Error: พบเครื่องหมาย '}' เกินมา หรือไม่ได้เปิด '{'";
-                stack.pop();
-            }
-        }
-        if (!stack.isEmpty()) return "Syntax Error: ลืมปิดเครื่องหมาย '}' หรือเปล่า?";
-
-        // ตรวจสอบโครงสร้าง void main()
-        if (!code.contains("void") || !code.contains("main") || !code.contains("(") || !code.contains(")")) {
-            return "Syntax Error: โครงสร้างหลักผิดพลาด ต้องมี 'void main() { ... }'";
-        }
-        
-        if (code.indexOf("main") > code.indexOf("{")) {
-            return "Syntax Error: เครื่องหมาย '{' ต้องอยู่หลัง main()";
-        }
-
-        return null;
-    }
-
-    private String validateSyntax(String code) {
-        String[] lines = code.split("\n");
-        String[] validKeywords = {"moveForward", "turnLeft", "turnRight", "attack"};
-
-        for (int i = 0; i < lines.length; i++) {
-            String line = lines[i].trim();
-            if (line.isEmpty() || line.startsWith("//") || line.equals("{") || line.equals("}")) continue;
-
-            // ตรวจสอบ For Loop Syntax แบบเข้มงวด
-            if (line.startsWith("for")) {
-                if (!line.contains("for") || !line.contains("int") || !line.contains(";") || !line.contains("++") || !line.contains("{")) {
-                    return "Line " + (i + 1) + ": รูปแบบ for loop ไม่ถูกต้อง\nตัวอย่าง: for(int i=0; i<5; i++) { ... }";
-                }
-                continue;
-            }
-
-            // ตรวจสอบ Semicolon
-            if (!line.endsWith(";") && !line.endsWith("{")) {
-                return "Line " + (i + 1) + ": ลืมเครื่องหมาย ';' (Semicolon) ปิดท้ายคำสั่ง";
-            }
-
-            String cmdPart = line.replace(";", "").trim();
-            if (cmdPart.isEmpty()) continue;
-
-            boolean foundKeyword = false;
-            for (String kw : validKeywords) {
-                if (cmdPart.toLowerCase().contains(kw.toLowerCase())) {
-                    foundKeyword = true;
-                    if (!cmdPart.contains(kw)) {
-                        return "Line " + (i + 1) + ": พิมพ์ผิด! ต้องเป็น '" + kw + "' (ภาษา C ตัวเล็กใหญ่สำคัญ)";
-                    }
-                    if (!cmdPart.equals(kw + "()")) {
-                        return "Line " + (i + 1) + ": รูปแบบผิด ต้องเป็น '" + kw + "();'";
-                    }
-                    break;
-                }
-            }
-
-            if (!foundKeyword) {
-                return "Line " + (i + 1) + ": ไม่รู้จักคำสั่ง '" + cmdPart + "'";
-            }
-        }
-        return null;
+    private boolean isValidCmd(String c) {
+        return c.equals("moveForward") || c.equals("turnLeft") || c.equals("turnRight") || c.equals("attack");
     }
 
     private void executeSingleCommand(String cmd) {
         if (robot.getEnergy() <= 0) return;
-
-        if (cmd.contains("moveForward()")) {
+        if (cmd.equals("moveForward")) {
             new MoveCommand().execute(robot, currentLevel);
             robot.useEnergy(10);
             mainActivity.playGameSound("move");
-        } else if (cmd.contains("turnLeft()")) {
+        } else if (cmd.equals("turnLeft")) {
             new TurnLeftCommand().execute(robot, currentLevel);
             robot.useEnergy(5);
-        } else if (cmd.contains("turnRight()")) {
+        } else if (cmd.equals("turnRight")) {
             new TurnRightCommand().execute(robot, currentLevel);
             robot.useEnergy(5);
-        } else if (cmd.contains("attack()")) {
+        } else if (cmd.equals("attack")) {
             new AttackCommand().execute(robot, currentLevel);
             robot.useEnergy(20);
             mainActivity.playGameSound("attack");
+            mainActivity.triggerScreenShake(300);
+            if (currentLevel instanceof BossLevel) {
+                BossLevel boss = (BossLevel) currentLevel;
+                if (Math.abs(robot.getX() - boss.goalX) <= 1 && Math.abs(robot.getY() - boss.goalY) <= 1) {
+                    mainActivity.showDamageEffect(boss.goalX, boss.goalY, 25);
+                }
+            }
         }
     }
 
@@ -240,10 +273,12 @@ public class GameController {
                 mainActivity.playGameSound("win");
                 mainActivity.onLevelComplete();
                 stopExecution();
+                currentCommandIndex = -1;
             }
         } else if (currentLevel.isGoalReached(robot.getX(), robot.getY())) {
             mainActivity.onLevelComplete();
             stopExecution();
+            currentCommandIndex = -1;
         }
     }
 

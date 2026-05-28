@@ -3,6 +3,7 @@ package com.mail.clabrobotcoding;
 import androidx.appcompat.app.AppCompatActivity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.text.Spannable;
@@ -54,6 +55,16 @@ public class MainActivity extends AppCompatActivity {
         btnNextLevel = findViewById(R.id.btnNextLevel);
         Button btnZoomIn = findViewById(R.id.btnZoomIn);
         Button btnZoomOut = findViewById(R.id.btnZoomOut);
+        Button btnStep = findViewById(R.id.btnStep);
+
+        // Quick Command Buttons
+        findViewById(R.id.btnQuickMove).setOnClickListener(v -> insertCodeSnippet("moveForward();\n"));
+        findViewById(R.id.btnQuickLeft).setOnClickListener(v -> insertCodeSnippet("turnLeft();\n"));
+        findViewById(R.id.btnQuickRight).setOnClickListener(v -> insertCodeSnippet("turnRight();\n"));
+        findViewById(R.id.btnQuickAttack).setOnClickListener(v -> insertCodeSnippet("attack();\n"));
+        findViewById(R.id.btnQuickFor).setOnClickListener(v -> insertCodeSnippet("for(int i=0; i<3; i++) {\n  \n}\n"));
+        findViewById(R.id.btnQuickBrace).setOnClickListener(v -> insertCodeSnippet("{}"));
+        findViewById(R.id.btnQuickSemicolon).setOnClickListener(v -> insertCodeSnippet(";"));
 
         soundManager = new SoundManager(this);
 
@@ -74,8 +85,8 @@ public class MainActivity extends AppCompatActivity {
         levelManager = new LevelManager();
         playerManager = new PlayerManager(this);
         playerManager.setCallback((name, xp) -> {
-            tvPlayerName.setText("Player: " + name);
-            tvPlayerXP.setText("XP: " + xp);
+            tvPlayerName.setText("CPE-Trainee: " + name);
+            tvPlayerXP.setText("Score: " + xp);
         });
         playerManager.loadPlayerData(); // อัปเดต UI ทันทีหลังตั้ง callback
 
@@ -87,13 +98,25 @@ public class MainActivity extends AppCompatActivity {
 
         loadLevel(levelStep);
 
+        // เช็คว่ามีด่านที่เลือกมาจากหน้า LevelSelection หรือไม่
+        if (getIntent().hasExtra("SELECTED_LEVEL")) {
+            levelStep = getIntent().getIntExtra("SELECTED_LEVEL", 1);
+            loadLevel(levelStep);
+        }
+
         // 3. ปุ่ม Run
         btnRun.setOnClickListener(v -> runCode());
+
+        // ปุ่ม Step
+        btnStep.setOnClickListener(v -> {
+            String currentCode = etCodeInput.getText().toString();
+            gameController.stepCode(currentCode);
+        });
 
         // 4. ปุ่ม AI Hint
         btnHint.setOnClickListener(v -> {
             if (!hasAttemptedRun) {
-                Toast.makeText(this, "🤖 ลองเขียนโค้ดและกด RUN สักครั้งก่อนขอคำใบ้นะ!", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "🎓 ลองเขียนโค้ดและกด RUN สักครั้งก่อนขอคำใบ้จากรุ่นพี่นะ!", Toast.LENGTH_LONG).show();
                 return;
             }
             String currentCode = etCodeInput.getText().toString();
@@ -102,7 +125,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         // 5. ปุ่ม Next Level
-        btnNextLevel.setOnClickListener(v -> goToNextLevel());
+        btnNextLevel.setOnClickListener(v -> finish()); // ปิดหน้านี้เพื่อกลับไปหน้าเลือกด่าน
         btnNextLevel.setVisibility(View.GONE);
 
         // 6. ปุ่มเลือกด่าน
@@ -110,14 +133,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showLevelSelectorDialog() {
-        String[] levels = {"Level 1: Basic Path", "Level 2: The Boss", "Level 3: The Maze Boss"};
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("Select Level")
-               .setItems(levels, (dialog, which) -> {
-                   levelStep = which + 1;
-                   loadLevel(levelStep);
-               })
-               .show();
+        finish(); // ปิดหน้าเกมเพื่อกลับไปหน้าเลือกด่านหลัก
     }
 
     private void goToNextLevel() {
@@ -183,6 +199,14 @@ public class MainActivity extends AppCompatActivity {
         showWinDialog();
     }
 
+    public void triggerScreenShake(int duration) {
+        gameView.triggerShake(duration);
+    }
+
+    public void showDamageEffect(int x, int y, int amount) {
+        gameView.showDamage(x, y, amount);
+    }
+
     private BackgroundColorSpan highlightSpan = new BackgroundColorSpan(Color.parseColor("#442ECC71")); // สีเขียวโปร่งแสง
 
     public void highlightLine(int index) {
@@ -211,6 +235,12 @@ public class MainActivity extends AppCompatActivity {
         etCodeInput.getText().removeSpan(highlightSpan);
     }
 
+    private void insertCodeSnippet(String snippet) {
+        int start = etCodeInput.getSelectionStart();
+        int end = etCodeInput.getSelectionEnd();
+        etCodeInput.getText().replace(Math.max(start, 0), Math.max(end, 0), snippet);
+    }
+
     public void updateEnergyDisplay() {
         if (robot == null || currentLevel == null) return;
         int energy = robot.getEnergy();
@@ -220,21 +250,66 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showHintDialog(String message) {
-        new AlertDialog.Builder(this).setTitle("AI Mentor").setMessage(message)
-                .setPositiveButton("ตกลง", (d, id) -> d.dismiss()).show();
+        new AlertDialog.Builder(this).setTitle("🎓 PSRU CodingLab").setMessage(message)
+                .setPositiveButton("ตกลงครับ/ค่ะ", (d, id) -> d.dismiss()).show();
     }
 
     private void showWinDialog() {
         int earnedXP = (currentLevel instanceof BossLevel) ? 100 : 50;
+        
+        // 1. นับจำนวนบรรทัดจริงๆ (ลบคอมเมนต์และบรรทัดว่าง)
+        String fullCode = etCodeInput.getText().toString();
+        String[] allLines = fullCode.split("\n");
+        int lineCount = 0;
+        boolean usedLoop = false;
+        for (String line : allLines) {
+            String codeOnly = line.replaceAll("//.*", "").trim();
+            if (!codeOnly.isEmpty()) {
+                lineCount++;
+                if (codeOnly.contains("for")) usedLoop = true;
+            }
+        }
+
+        // 2. คำนวณเปอร์เซ็นต์พลังงานที่เหลือ
+        double energyLeftPercent = (double) robot.getEnergy() / currentLevel.getMaxEnergy();
+        int bestCount = levelManager.getBestLineCount(levelStep);
+        
+        String grade;
+        String message;
+        
+        // 3. ระบบประเมินอัจฉริยะ (Smart Evaluation)
+        if (usedLoop && lineCount <= bestCount && energyLeftPercent > 0.4) {
+            grade = "A+ (Master Engineer)";
+            message = "เทพขิงๆ! น้องเขียนโค้ดได้สมบูรณ์แบบ ทั้งสั้น ฉลาด และประหยัดพลังงาน";
+            earnedXP += 100; // โบนัสพิเศษ A+
+        } else if (usedLoop && lineCount <= bestCount + 2) {
+            grade = "A (Advanced)";
+            message = "ยอดเยี่ยมมาก! การใช้ Loop ช่วยให้โค้ดน้องดูเป็นมืออาชีพสุดๆ";
+            earnedXP += 50; 
+        } else if (lineCount <= bestCount + 3) {
+            grade = "B (Competent)";
+            message = "ทำได้ดีแล้วครับ! ลองฝึกใช้ For Loop เพื่อลดจำนวนบรรทัดลงอีกนิดนะ";
+        } else {
+            grade = "C (Beginner)";
+            message = "ผ่านด่านได้สำเร็จ! แต่ลองหาวิธีที่เขียนโค้ดให้สั้นลงดูนะ วิศวกรที่ดีต้องเน้นประสิทธิภาพ";
+        }
+
         if (playerManager != null) {
             playerManager.addXP(earnedXP);
+            playerManager.unlockNextLevel(levelStep);
         }
 
         new androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("🎉 MISSION COMPLETE!")
-                .setMessage("ยินดีด้วย! คุณได้รับ " + earnedXP + " XP")
-                .setPositiveButton("ไปด่านถัดไป", (d, w) -> btnNextLevel.setVisibility(View.VISIBLE))
-                .setNegativeButton("เล่นใหม่", (d, w) -> recreate())
+                .setTitle("🎉 ภารกิจสำเร็จ! เกรดที่ได้: " + grade)
+                .setMessage(message + "\n\nคะแนนที่ได้รับ: " + earnedXP + " XP")
+                .setPositiveButton(levelStep == 3 ? "รับใบประกาศนียบัตร 🎓" : "กลับหน้าเลือกด่าน", (d, w) -> {
+                    if (levelStep == 3) {
+                        Intent intent = new Intent(this, CertificateActivity.class);
+                        startActivity(intent);
+                    }
+                    finish();
+                })
+                .setNegativeButton("เล่นใหม่เพื่อเอาเกรด A", (d, w) -> recreate())
                 .show();
     }
 }

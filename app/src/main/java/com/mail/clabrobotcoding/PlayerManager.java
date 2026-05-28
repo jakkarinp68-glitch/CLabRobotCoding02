@@ -7,6 +7,7 @@ public class PlayerManager {
     private Context context;
     private String playerName;
     private int playerXP;
+    private int unlockedLevel;
     private SharedPreferences prefs;
 
     public interface PlayerUIUpdateCallback {
@@ -28,13 +29,18 @@ public class PlayerManager {
     public void loadPlayerData() {
         playerName = prefs.getString("name", "Guest");
         playerXP = prefs.getInt("xp", 0);
+        unlockedLevel = prefs.getInt("unlockedLevel", 1);
         if (callback != null) {
             callback.updatePlayerUI(playerName, playerXP);
         }
     }
 
     public void savePlayerData() {
-        prefs.edit().putString("name", playerName).putInt("xp", playerXP).apply();
+        prefs.edit()
+             .putString("name", playerName)
+             .putInt("xp", playerXP)
+             .putInt("unlockedLevel", unlockedLevel)
+             .apply();
         if (callback != null) {
             callback.updatePlayerUI(playerName, playerXP);
         }
@@ -43,6 +49,17 @@ public class PlayerManager {
     public void addXP(int xp) {
         playerXP += xp;
         savePlayerData();
+    }
+
+    public int getUnlockedLevel() {
+        return unlockedLevel;
+    }
+
+    public void unlockNextLevel(int currentLevel) {
+        if (currentLevel == unlockedLevel && unlockedLevel < 3) {
+            unlockedLevel++;
+            savePlayerData();
+        }
     }
 
     public String getPlayerName() {
@@ -55,6 +72,13 @@ public class PlayerManager {
 
     public void setPlayerName(String name) {
         this.playerName = name;
+        savePlayerData();
+    }
+
+    public void resetProgress() {
+        playerName = "";
+        playerXP = 0;
+        unlockedLevel = 1;
         savePlayerData();
     }
 }

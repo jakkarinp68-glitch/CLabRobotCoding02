@@ -13,9 +13,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:background="#FFFFFF"
+        android:background="#00458E"
         android:padding="8dp"
-        android:elevation="2dp"
+        android:elevation="4dp"
         android:layout_marginBottom="8dp">
 
         <LinearLayout
@@ -30,7 +30,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Player: Guest"
-                android:textColor="#2C3E50"
+                android:textColor="#FDB813"
                 android:textStyle="bold" />
 
             <TextView
@@ -38,7 +38,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="XP: 0"
-                android:textColor="#E67E22"
+                android:textColor="#FDB813"
                 android:textStyle="bold"
                 android:layout_marginEnd="8dp"/>
         </LinearLayout>
@@ -56,7 +56,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Level 1: Introduction"
-                android:textColor="#333333"
+                android:textColor="#FFFFFF"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -66,10 +66,12 @@
                 android:layout_height="wrap_content"
                 android:text="Select Level"
                 android:textSize="10sp"
-                android:backgroundTint="#95A5A6"
+                android:backgroundTint="#FDB813"
+                android:textColor="#00458E"
                 android:minHeight="0dp"
                 android:minWidth="0dp"
                 android:padding="8dp"
+                android:textStyle="bold"
                 style="?android:attr/buttonBarButtonStyle" />
         </LinearLayout>
     </LinearLayout>
@@ -196,14 +198,96 @@
                     android:textColor="#FFFFFF" />
             </LinearLayout>
 
-            <TextView
+            <!-- Quick Command Bar -->
+            <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="📜 คู่มือคำสั่งด่วน:\n- moveForward(); // เดินหน้า\n- turnLeft/Right(); // เลี้ยว\n- for(int i=0; i&lt;5; i++) { } // วนซ้ำ 5 รอบ"
-                android:padding="10dp"
-                android:background="#33FFFFFF"
-                android:textColor="#FFEB3B"
-                android:textSize="10sp" />
+                android:background="#2C3E50"
+                android:scrollbars="none"
+                android:padding="8dp">
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnQuickMove"
+                        android:layout_width="wrap_content"
+                        android:layout_height="44dp"
+                        android:text="MOVE"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:textAllCaps="true"
+                        android:backgroundTint="#FDB813"
+                        android:textColor="#00458E"
+                        android:layout_marginEnd="8dp" />
+
+                    <Button
+                        android:id="@+id/btnQuickLeft"
+                        android:layout_width="wrap_content"
+                        android:layout_height="44dp"
+                        android:text="LEFT"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:backgroundTint="#FDB813"
+                        android:textColor="#00458E"
+                        android:layout_marginEnd="8dp" />
+
+                    <Button
+                        android:id="@+id/btnQuickRight"
+                        android:layout_width="wrap_content"
+                        android:layout_height="44dp"
+                        android:text="RIGHT"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:backgroundTint="#FDB813"
+                        android:textColor="#00458E"
+                        android:layout_marginEnd="8dp" />
+
+                    <Button
+                        android:id="@+id/btnQuickAttack"
+                        android:layout_width="wrap_content"
+                        android:layout_height="44dp"
+                        android:text="ATTACK"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:backgroundTint="#FDB813"
+                        android:textColor="#00458E"
+                        android:layout_marginEnd="8dp" />
+
+                    <Button
+                        android:id="@+id/btnQuickFor"
+                        android:layout_width="wrap_content"
+                        android:layout_height="44dp"
+                        android:text="FOR-LOOP"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:backgroundTint="#FDB813"
+                        android:textColor="#00458E"
+                        android:layout_marginEnd="8dp" />
+
+                    <Button
+                        android:id="@+id/btnQuickBrace"
+                        android:layout_width="wrap_content"
+                        android:layout_height="44dp"
+                        android:text="{ }"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:backgroundTint="#00458E"
+                        android:textColor="#FDB813"
+                        android:layout_marginEnd="8dp" />
+
+                    <Button
+                        android:id="@+id/btnQuickSemicolon"
+                        android:layout_width="wrap_content"
+                        android:layout_height="44dp"
+                        android:text=" ; "
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        android:backgroundTint="#00458E"
+                        android:textColor="#FDB813" />
+                </LinearLayout>
+            </HorizontalScrollView>
 
             <EditText
                 android:id="@+id/etCodeInput"
@@ -236,9 +320,23 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/run_code"
-            android:backgroundTint="#2ECC71"
-            android:layout_marginEnd="8dp"
+            android:backgroundTint="#00458E"
+            android:textColor="#FDB813"
+            android:textStyle="bold"
+            android:layout_marginEnd="4dp"
             style="?android:attr/buttonBarButtonStyle"/>
+
+        <Button
+            android:id="@+id/btnStep"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="STEP ➜"
+            android:backgroundTint="#FDB813"
+            android:textColor="#00458E"
+            android:textStyle="bold"
+            android:layout_marginEnd="4dp"
+            style="?android:attr/buttonBarButtonStyle" />
 
         <Button
             android:id="@+id/btnHint"
@@ -247,7 +345,9 @@
             android:layout_weight="1"
             android:layout_marginEnd="4dp"
             android:text="@string/ai_hint"
-            android:backgroundTint="#3498DB"
+            android:backgroundTint="#00458E"
+            android:textColor="#FDB813"
+            android:textStyle="bold"
             style="?android:attr/buttonBarButtonStyle" />
 
         <Button

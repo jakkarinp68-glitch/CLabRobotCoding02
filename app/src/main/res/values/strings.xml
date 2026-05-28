@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">CLabRobotCoding</string>
+    <string name="app_name">PSRU CodingLab</string>
     <string name="robot_game_view">[ Robot Game View ]</string>
     <string name="c_code_editor">C Code Editor</string>
     <string name="code_hint">// พิมพ์โค้ดภาษา C ที่นี่\nvoid main() {\n  moveForward();\n}</string>

@@ -15,8 +15,8 @@ public class TutorialActivity extends AppCompatActivity {
         Button btnStartGame = findViewById(R.id.btnStartGame);
 
         btnStartGame.setOnClickListener(v -> {
-            // ไปหน้าเกมหลัก
-            Intent intent = new Intent(TutorialActivity.this, MainActivity.class);
+            // ไปหน้าเลือกด่าน
+            Intent intent = new Intent(TutorialActivity.this, LevelSelectionActivity.class);
             startActivity(intent);
             finish();
         });
