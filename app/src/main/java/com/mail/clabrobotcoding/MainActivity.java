@@ -133,7 +133,20 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showLevelSelectorDialog() {
+        saveCurrentCode();
         finish(); // ปิดหน้าเกมเพื่อกลับไปหน้าเลือกด่านหลัก
+    }
+
+    private void saveCurrentCode() {
+        if (playerManager != null && etCodeInput != null) {
+            playerManager.saveLevelCode(levelStep, etCodeInput.getText().toString());
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        saveCurrentCode();
     }
 
     private void goToNextLevel() {
@@ -151,7 +164,14 @@ public class MainActivity extends AppCompatActivity {
         tvLevelTitle.setText(levelManager.getLevelTitle(levelNum));
         currentLevel = levelManager.getLevel(levelNum);
         robot = new Robot(0, 0);
-        etCodeInput.setText(levelManager.getLevelCodeTemplate(levelNum));
+
+        // โหลดโค้ดที่บันทึกไว้ ถ้าไม่มีให้ใช้ Template
+        String savedCode = playerManager.loadLevelCode(levelNum);
+        if (savedCode != null && !savedCode.isEmpty()) {
+            etCodeInput.setText(savedCode);
+        } else {
+            etCodeInput.setText(levelManager.getLevelCodeTemplate(levelNum));
+        }
 
         // ตั้งค่าพลังงานเริ่มต้นให้หุ่นยนต์ตามด่าน
         robot.setEnergy(currentLevel.getMaxEnergy());
@@ -278,17 +298,19 @@ public class MainActivity extends AppCompatActivity {
         String message;
         
         // 3. ระบบประเมินอัจฉริยะ (Smart Evaluation)
-        if (usedLoop && lineCount <= bestCount && energyLeftPercent > 0.4) {
+        boolean loopRequirementMet = usedLoop || (levelStep == 1);
+
+        if (loopRequirementMet && lineCount <= bestCount && energyLeftPercent >= 0.4) {
             grade = "A+ (Master Engineer)";
             message = "เทพขิงๆ! น้องเขียนโค้ดได้สมบูรณ์แบบ ทั้งสั้น ฉลาด และประหยัดพลังงาน";
             earnedXP += 100; // โบนัสพิเศษ A+
-        } else if (usedLoop && lineCount <= bestCount + 2) {
+        } else if (loopRequirementMet && lineCount <= bestCount + 2) {
             grade = "A (Advanced)";
-            message = "ยอดเยี่ยมมาก! การใช้ Loop ช่วยให้โค้ดน้องดูเป็นมืออาชีพสุดๆ";
+            message = "ยอดเยี่ยมมาก! " + (levelStep == 1 ? "น้องเริ่มต้นได้ดีมาก เขียนโค้ดได้ถูกต้องและแม่นยำ" : "การใช้ Loop ช่วยให้โค้ดน้องดูเป็นมืออาชีพสุดๆ");
             earnedXP += 50; 
         } else if (lineCount <= bestCount + 3) {
             grade = "B (Competent)";
-            message = "ทำได้ดีแล้วครับ! ลองฝึกใช้ For Loop เพื่อลดจำนวนบรรทัดลงอีกนิดนะ";
+            message = "ทำได้ดีแล้วครับ! " + (levelStep == 1 ? "ลองท้าทายตัวเองด้วยการเขียนให้สั้นกว่านี้ดูนะ" : "ลองฝึกใช้ For Loop เพื่อลดจำนวนบรรทัดลงอีกนิดนะ");
         } else {
             grade = "C (Beginner)";
             message = "ผ่านด่านได้สำเร็จ! แต่ลองหาวิธีที่เขียนโค้ดให้สั้นลงดูนะ วิศวกรที่ดีต้องเน้นประสิทธิภาพ";

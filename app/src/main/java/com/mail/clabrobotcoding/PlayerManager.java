@@ -79,6 +79,26 @@ public class PlayerManager {
         playerName = "";
         playerXP = 0;
         unlockedLevel = 1;
-        savePlayerData();
+        // ล้างโค้ดที่บันทึกไว้ทุกลูกด่าน
+        SharedPreferences.Editor editor = prefs.edit();
+        editor.putString("name", playerName);
+        editor.putInt("xp", playerXP);
+        editor.putInt("unlockedLevel", unlockedLevel);
+        editor.remove("code_level_1");
+        editor.remove("code_level_2");
+        editor.remove("code_level_3");
+        editor.apply();
+        
+        if (callback != null) {
+            callback.updatePlayerUI(playerName, playerXP);
+        }
+    }
+
+    public void saveLevelCode(int levelNum, String code) {
+        prefs.edit().putString("code_level_" + levelNum, code).apply();
+    }
+
+    public String loadLevelCode(int levelNum) {
+        return prefs.getString("code_level_" + levelNum, "");
     }
 }
